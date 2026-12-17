@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>大文件上传：分片、断点续传与秒传的实现要点 - 萌萌云</title>
+    <meta name="description" content="大文件上传的三个核心机制：分片与并发、断点续传的状态记录、基于哈希的秒传判断，附失败重试与校验策略。本页汇总相关要点、操作步骤与常见问题，方便快速查阅。">
+    <meta name="keywords" content="大文件上传,分片上传,断点续传,秒传">
+    <meta name="robots" content="index,follow">
+    <link rel="canonical" href="https://mengmengcloud.com.cn/article-upload.html">
+    <meta property="og:type" content="article">
+    <meta property="og:site_name" content="萌萌云">
+    <meta property="og:title" content="大文件上传：分片、断点续传与秒传的实现要点 - 萌萌云">
+    <meta property="og:description" content="大文件上传的三个核心机制：分片与并发、断点续传的状态记录、基于哈希的秒传判断，附失败重试与校验策略。">
+    <meta property="og:url" content="https://mengmengcloud.com.cn/article-upload.html">
+    <meta name="twitter:card" content="summary">
+    <link rel="stylesheet" href="css/style.css">
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "Article",
+      "headline": "大文件上传：分片、断点续传与秒传的实现要点",
+      "description": "大文件上传的三个核心机制：分片与并发、断点续传的状态记录、基于哈希的秒传判断，附失败重试与校验策略。",
+      "inLanguage": "zh-CN",
+      "author": { "@type": "Organization", "name": "萌萌云" },
+      "publisher": { "@type": "Organization", "name": "萌萌云", "url": "https://mengmengcloud.com.cn/" },
+      "mainEntityOfPage": "https://mengmengcloud.com.cn/article-upload.html"
+    }
+    </script>
+</head>
+<body>
+    <header class="header"><div class="container"><a class="logo" href="index.html">萌萌云</a></div></header>
+    <main class="container" style="max-width:820px;margin:40px auto;padding:0 20px;">
+        <article>
+            <h1>大文件上传：分片、断点续传与秒传的实现要点</h1>
+            <h2>分片与并发</h2><p>把文件按固定大小切片（常见 4–8MB），并发上传若干片。片太小会放大请求开销，太大则失败重传成本高。</p>
+<p>单片失败只重传该片，配合指数退避，能把弱网下的整体成功率提升一个量级。</p><h2>断点续传的状态记录</h2><p>服务端按文件哈希保存已接收的分片索引，客户端上传前先查询，跳过已完成部分。</p>
+<p>状态要带过期时间，避免长期占用存储。</p><h2>秒传与一致性</h2><p>整文件哈希命中已有对象即可秒传，但必须校验大小与哈希，防止不同文件哈希碰撞导致内容错乱。</p><h2>校验与重试</h2><p>合并后再做一次整文件哈希校验，与客户端声明值比对；不一致时清理并重传。</p>
+            <p style="margin-top:32px;"><a href="index.html">← 返回首页</a></p>
+        </article>
+    <section data-seo-expand="1" class="section"><div class="wrap"><h2 style="margin-top:32px">四个容易踩的坑</h2>
+<h3 style="margin-top:22px">坑一：分片大小一刀切</h3><p>把分片固定成 8MB 在弱网下表现很差：单片失败要整片重传，而 8MB 在一个 200KB/s 的连接上要跑 40 秒。更稳的做法是按实时测得的带宽动态调整分片大小，弱网用小片、强网用大片，并把并发数控制在 3–4 路。</p><h3 style="margin-top:22px">坑二：只记录“已上传多少”，不记录“哪一片”</h3><p>断点续传必须以分片为单位记录，而不是记录一个字节偏移量。并发上传时，字节偏移会乱序到达，用偏移量判断进度必然出错。服务端应按文件哈希 + 分片索引建立位图，恢复时直接读位图。</p><h3 style="margin-top:22px">坑三：秒传不做二次校验</h3><p>只凭文件哈希命中就断定“同一份文件”是危险的。应当同时比对文件大小，并在合并后再做一次整文件哈希校验，不一致就丢弃并重传，否则会出现“上传成功但文件内容错乱”的难查故障。</p><h3 style="margin-top:22px">坑四：失败重试没有退避</h3><p>失败立即重试在服务端限流时会形成雪崩。正确的做法是指数退避加抖动（例如 1s、2s、4s 并各加 0–500ms 随机），同时对同一分片的连续失败设置上限，超过上限就暂停整个任务并提示用户。</p><h3 style="margin-top:22px">验收标准</h3><div class="table-wrap"><table><thead><tr><th>场景</th><th>预期表现</th></tr></thead><tbody><tr><td>弱网（丢包 5%）</td><td>任务不中断，速度下降但最终完成</td></tr><tr><td>中途关闭浏览器</td><td>重新打开可从中断位置继续</td></tr><tr><td>重复上传同一文件</td><td>秒传命中，不产生第二份存储</td></tr><tr><td>上传过程服务端重启</td><td>已接收分片不丢失，恢复后继续</td></tr></tbody></table></div></div></section>
+</main>
+    <footer class="footer"><div class="container"><p>© 2026 萌萌云</p></div></footer>
+    <script src="js/main.js" defer></script>
+</body>
+</html>

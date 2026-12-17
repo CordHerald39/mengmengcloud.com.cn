@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>多端同步冲突处理：版本向量与自动合并的取舍 - 萌萌云</title>
+    <meta name="description" content="多端同步的冲突来源与三种处理策略：最后写入获胜、版本向量检测、自动合并；附存储结构与用户提示设计。本页汇总相关要点、操作步骤与常见问题，方便快速查阅。">
+    <meta name="keywords" content="多端同步,冲突处理,版本向量,合并策略">
+    <meta name="robots" content="index,follow">
+    <link rel="canonical" href="https://mengmengcloud.com.cn/article-sync.html">
+    <meta property="og:type" content="article">
+    <meta property="og:site_name" content="萌萌云">
+    <meta property="og:title" content="多端同步冲突处理：版本向量与自动合并的取舍 - 萌萌云">
+    <meta property="og:description" content="多端同步的冲突来源与三种处理策略：最后写入获胜、版本向量检测、自动合并；附存储结构与用户提示设计。">
+    <meta property="og:url" content="https://mengmengcloud.com.cn/article-sync.html">
+    <meta name="twitter:card" content="summary">
+    <link rel="stylesheet" href="css/style.css">
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "Article",
+      "headline": "多端同步冲突处理：版本向量与自动合并的取舍",
+      "description": "多端同步的冲突来源与三种处理策略：最后写入获胜、版本向量检测、自动合并；附存储结构与用户提示设计。",
+      "inLanguage": "zh-CN",
+      "author": { "@type": "Organization", "name": "萌萌云" },
+      "publisher": { "@type": "Organization", "name": "萌萌云", "url": "https://mengmengcloud.com.cn/" },
+      "mainEntityOfPage": "https://mengmengcloud.com.cn/article-sync.html"
+    }
+    </script>
+</head>
+<body>
+    <header class="header"><div class="container"><a class="logo" href="index.html">萌萌云</a></div></header>
+    <main class="container" style="max-width:820px;margin:40px auto;padding:0 20px;">
+        <article>
+            <h1>多端同步冲突处理：版本向量与自动合并的取舍</h1>
+            <h2>冲突从哪里来</h2><p>同一份文档在多台设备上被并发编辑时，服务器无法判断哪一份更“新”，时间戳在时钟偏差下也不可靠。</p><h2>三种策略</h2><p>最后写入获胜最简单，但会静默丢数据；版本向量能准确检测并发写，但需要额外存储；自动合并适合结构化文本，如逐行合并。</p><h2>推荐组合</h2><p>用版本向量检测冲突，能合并的自动合并，不能合并的生成冲突副本并提示用户，绝不静默覆盖。</p><h2>用户可见的提示</h2><p>冲突提示必须说明：哪台设备、哪个时间、差异在哪一段，并提供一键查看两版。</p>
+            <p style="margin-top:32px;"><a href="index.html">← 返回首页</a></p>
+        </article>
+    <section data-seo-expand="1" class="section"><div class="wrap"><h2 style="margin-top:32px">落地时的一组工程约束</h2>
+<h3 style="margin-top:22px">存储结构</h3><p>每个文档保留一个不可变的内容版本列表，版本号单调递增，版本元数据里带上产生它的设备标识与版本向量。这样在冲突时可以回溯到分叉点，而不是只能二选一。</p><h3 style="margin-top:22px">同步顺序</h3><ul><li>先拉取服务端的版本向量，与本地比对，判断是否存在并发写。</li><li>无并发写时直接快进到最新版本；有并发写时进入合并流程。</li><li>合并结果作为新版本写回，并把冲突信息挂在该版本上供用户查看。</li><li>所有写操作幂等，重复投递不会产生重复版本。</li></ul><h3 style="margin-top:22px">三种冲突场景的处理</h3><div class="table-wrap"><table><thead><tr><th>场景</th><th>处理方式</th><th>用户可见结果</th></tr></thead><tbody><tr><td>同一段落被两台设备修改</td><td>生成冲突副本</td><td>提示查看两个版本</td></tr><tr><td>一台设备删除、另一台修改</td><td>删除延后生效</td><td>提示确认删除还是保留修改</td></tr><tr><td>离线编辑后重新联网</td><td>按版本向量判断并发</td><td>自动合并或提示冲突</td></tr></tbody></table></div><h3 style="margin-top:22px">监控指标</h3><p>至少记录四项：同步成功率的 P95 耗时、冲突率、合并失败率与平均待同步队列长度。冲突率突然抬升通常意味着推送延迟变大，而不是用户操作变多。</p></div></section>
+<section data-seo-expand="1" class="section"><div class="wrap"><h2 style="margin-top:32px">上线前的验证清单</h2>
+<p>同步功能最怕的是“看起来正常”。开发者本地测试时网络稳定、设备单一，往往无法暴露并发写与弱网重传的问题。上线前按下面的清单逐项验证，可以把绝大多数难查的故障拦在发布之前。</p>
+<div class="table-wrap"><table><thead><tr><th>验证项</th><th>构造方式</th><th>通过标准</th></tr></thead><tbody>
+<tr><td>并发写</td><td>两台设备离线编辑同一段落再联网</td><td>生成冲突副本且提示可见</td></tr>
+<tr><td>大文件同步</td><td>上传接近单文件上限的文档</td><td>可分片续传，不整体失败</td></tr>
+<tr><td>弱网重传</td><td>限速到 200KB/s 并注入 5% 丢包</td><td>最终完成，无内容损坏</td></tr>
+<tr><td>断电恢复</td><td>同步中途强杀进程</td><td>重启后状态一致，无半写文件</td></tr>
+</tbody></table></div>
+<h3 style="margin-top:22px">日志里应该能看到什么</h3>
+<ul>
+<li>每次同步的起止时间、版本向量与变更条目数。</li>
+<li>冲突检测的判定依据，便于复盘是并发写还是时钟偏差。</li>
+<li>重试次数与退避间隔，用来判断是否触及服务端限流。</li>
+</ul>
+<p>把这四类信息落到结构化日志里，出现用户反馈时可以按时间点直接检索，而不是靠复现。</p>
+</div></section>
+</main>
+    <footer class="footer"><div class="container"><p>© 2026 萌萌云</p></div></footer>
+    <script src="js/main.js" defer></script>
+
+</body>
+</html>

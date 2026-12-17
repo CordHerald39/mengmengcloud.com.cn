@@ -1,0 +1,32 @@
+/* mengmengcloud.com.cn - 基础样式（SEO 兜底版本，可按设计稿替换） */
+:root{--brand:#1a6dff;--ink:#12203a;--muted:#5b6b85;--bg:#f6f9ff;--card:#fff;--line:#e2e9f5}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;font-family:-apple-system,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+color:var(--ink);background:var(--bg);line-height:1.75;font-size:16px}
+img{max-width:100%;height:auto}
+a{color:var(--brand);text-decoration:none}
+a:hover{text-decoration:underline}
+.container,.wrap{width:min(1120px,92vw);margin:0 auto}
+header,.header,.site-head{background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:10}
+.nav,.navbar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 0;flex-wrap:wrap}
+.logo,.brand{font-weight:700;font-size:18px;color:var(--ink)}
+.nav-menu,.menu{display:flex;gap:18px;list-style:none;margin:0;padding:0;flex-wrap:wrap}
+.hero{padding:56px 0 40px;display:grid;grid-template-columns:1.1fr .9fr;gap:32px;align-items:center}
+h1{font-size:clamp(26px,3.4vw,42px);line-height:1.25;margin:0 0 16px}
+h2{font-size:clamp(21px,2.4vw,28px);margin:40px 0 14px}
+h3{font-size:18px;margin:20px 0 8px}
+p{color:var(--muted)}
+.btn,.cta-button,.cta{display:inline-block;background:var(--brand);color:#fff;padding:11px 22px;border-radius:10px;border:0;font-size:15px;cursor:pointer}
+.btn:hover,.cta-button:hover{color:#fff;text-decoration:none;opacity:.92}
+.features-grid,.articles-grid,.features,.solutions{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px}
+.feature-card,.article-card,.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px}
+.article-image{font-size:26px}
+.article-meta{font-size:13px;color:#8798b3}
+footer,.footer{margin-top:56px;padding:26px 0;border-top:1px solid var(--line);color:var(--muted);font-size:14px}
+@media (max-width:760px){.hero{grid-template-columns:1fr;padding:32px 0}}
+
+/* Keep the existing fixed-width hero artwork inside small screens. */
+.hero-image svg{max-width:100%;height:auto}
+
+.footer-title{font-size:1em;margin:1.33em 0;font-weight:700}
